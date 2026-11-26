@@ -19,6 +19,7 @@ class ProviderParserTests(unittest.TestCase):
         self.assertEqual(items[0].summary, "摘要--详情")
         self.assertEqual(items[0].title, "测试热点")
         self.assertEqual(items[0].hot_score, 12000)
+        self.assertEqual(BaiduProvider.parse(page.replace("hotList", "rankList")), items)
 
     def test_weibo_filters_ads(self) -> None:
         payload = {"data": {"realtime": [

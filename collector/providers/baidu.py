@@ -20,7 +20,7 @@ class BaiduProvider(Provider):
         raw = match.group(1).replace(r"-\-", "--")
         payload: Dict[str, Any] = json.loads(html.unescape(raw))
         cards = payload.get("data", {}).get("cards", [])
-        content = next((card.get("content", []) for card in cards if card.get("component") == "hotList"), [])
+        content = next((card.get("content", []) for card in cards if card.get("component") in ("hotList", "rankList")), [])
         items: List[HotItem] = []
         for index, row in enumerate(content[:limit], start=1):
             title = str(row.get("word") or row.get("query") or "").strip()
