@@ -81,7 +81,7 @@ Publishable Key 是给公开客户端使用的低权限标识，不是数据库�
 
 此后任务会每天自动运行。某个平台如果修改公开页面结构，会在采集状态中显示失败，但其他平台仍会继续保存。
 
-小红书原公开热榜接口当前返回 406，尚未恢复采集。每日任务仍尝试该来源，失败时在 Actions 中产生警告，网站今日榜单无小红书数据时也会显示暂不可用提示。若该接口恢复，采集器会正常写入，警告和网站提示随真实数据自动消失。
+小红书优先读取平台接口。接口失败或返回空榜时，采集器读取 [SocialToAI 小红书每日榜单](https://socialtoai.com/zh/trending/xiaohongshu/)，按北京时间校验榜单抓取日期，并在条目摘要记录来源和快照时间。两个来源均不可用时保留采集警告。
 
 GitHub 会自动停用连续 60 天没有仓库活动的公开仓库定时任务（[官方说明](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)）。`维护定时采集` 作业单独持有 `contents: write` 权限，只在主分支连续 30 天没有提交时更新 `.github/schedule-heartbeat.json` 并提交；采集作业仍为只读权限。维护记录使用 GitHub Actions 自带令牌提交，不需要新增密钥。
 

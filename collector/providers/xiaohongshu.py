@@ -1,3 +1,7 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from bs4 import BeautifulSoup
 from typing import Any, Dict, List
 from urllib.parse import quote
 
@@ -33,6 +37,34 @@ class XiaohongshuProvider(Provider):
             ).normalized())
         return items
 
+    snapshot_url = "https://socialtoai.com/zh/trending/xiaohongshu/"
+
+    @classmethod
+    def parse_snapshot(cls, page: str, limit: int, now: datetime) -> List[HotItem]:
+        soup = BeautifulSoup(page, "html.parser")
+        board = soup.select_one(".tb-board")
+        stamp = board.select_one("time[datetime]") if board else None
+        if not stamp:
+            raise ValueError("缺少榜单抓取时间")
+        captured = datetime.fromisoformat(stamp["datetime"].replace("Z", "+00:00"))
+        zone = ZoneInfo("Asia/Shanghai")
+        if captured.tzinfo is None or captured > now or captured.astimezone(zone).date() != now.astimezone(zone).date():
+            raise ValueError(f"榜单抓取时间不属于当天：{captured}")
+        rows = []
+        for rank, row in enumerate(board.select('table[data-table="trending"] tbody tr'), 1):
+            cells = row.find_all("td")
+            if len(cells) < 3 or cells[0].get_text(strip=True) != str(rank):
+                raise ValueError("榜单排名异常")
+            title = cells[1].get_text(strip=True)
+            if not title:
+                raise ValueError("缺少热点标题")
+            score = cells[2].get_text(strip=True).replace(",", "")
+            rows.append({"title": title, "score": int(score) if score.isdecimal() else None,
+                         "type": f"SocialToAI 小红书每日榜单 · {captured.astimezone(zone):%Y-%m-%d %H:%M} UTC+8"})
+        if not rows:
+            raise ValueError("每日榜单为空")
+        return cls.parse({"data": {"items": rows}}, limit)
+
     def fetch(self) -> List[HotItem]:
         errors: List[str] = []
         for url in self.urls:
@@ -44,4 +76,9 @@ class XiaohongshuProvider(Provider):
                 errors.append(f"{url}: 榜单为空")
             except Exception as error:  # 单个公开入口失效时尝试下一个官方入口
                 errors.append(f"{url}: {error}")
+        try:
+            page = self.client.get(self.snapshot_url).text
+            return self.parse_snapshot(page, self.limit, datetime.now(ZoneInfo("Asia/Shanghai")))
+        except Exception as error:
+            errors.append(f"{self.snapshot_url}: {error}")
         raise RuntimeError("小红书公开热榜暂不可用；" + "；".join(errors))
