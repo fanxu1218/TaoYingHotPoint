@@ -11,10 +11,12 @@ from collector.providers.xiaohongshu import XiaohongshuProvider
 class ProviderParserTests(unittest.TestCase):
     def test_baidu_parser(self) -> None:
         data = {"data": {"cards": [{"component": "hotList", "content": [{
-            "word": "测试热点", "url": "https://example.com/baidu", "hotScore": "12000", "desc": "摘要"
+            "word": "测试热点", "url": "https://example.com/baidu", "hotScore": "12000", "desc": "摘要--详情"
         }]}]}}
         page = f"<div><!--s-data:{json.dumps(data, ensure_ascii=False)}--></div>"
+        page = page.replace("摘要--详情", r"摘要-\-详情")
         items = BaiduProvider.parse(page)
+        self.assertEqual(items[0].summary, "摘要--详情")
         self.assertEqual(items[0].title, "测试热点")
         self.assertEqual(items[0].hot_score, 12000)
 

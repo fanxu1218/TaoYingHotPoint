@@ -16,7 +16,9 @@ class BaiduProvider(Provider):
         match = re.search(r"<!--s-data:(.*?)-->", page, re.DOTALL)
         if not match:
             raise ValueError("百度热搜页面中未找到榜单数据")
-        payload: Dict[str, Any] = json.loads(html.unescape(match.group(1)))
+        # Baidu escapes double hyphens inside its HTML comment as -\-.
+        raw = match.group(1).replace(r"-\-", "--")
+        payload: Dict[str, Any] = json.loads(html.unescape(raw))
         cards = payload.get("data", {}).get("cards", [])
         content = next((card.get("content", []) for card in cards if card.get("component") == "hotList"), [])
         items: List[HotItem] = []
